@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-gateway"
+version = "0.1.0"
+description = "OpenAI-compatible LLM gateway with budgets, rate limits, failover, and a SQLite usage ledger (stdlib only)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+llm-gateway = "llm_gateway.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
