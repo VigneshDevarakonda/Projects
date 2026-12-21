@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/VigneshDevarakonda/Projects/actions/workflows/tests.yml/badge.svg)](https://github.com/VigneshDevarakonda/Projects/actions/workflows/tests.yml)
 
-Three production-minded AI systems, each runnable end to end offline —
+Three production-minded AI systems, plus an original browser game —, each runnable end to end offline —
 Python 3.11+, standard library only, no API keys or installs needed for the
 demos and tests. Each project documents its architecture, design trade-offs,
 and failure modes in its own README.
@@ -49,7 +49,22 @@ python3 eval/run_eval.py
 PYTHONPATH=src python3 -m unittest discover -s tests -v   # 19 tests
 ```
 
-## Why these three
+## 4. [Starfall Survival](starfall-survival/)
+
+An original browser space-survival game: an astronaut stranded on a purple
+alien planet fights escalating waves of aliens while managing health and a
+constantly draining oxygen supply. Vanilla JavaScript + Canvas, all art
+drawn procedurally, pure game-balancing logic separated into `logic.js`
+with unit tests. WASD to move, mouse to aim, click/Space to shoot; touch
+joystick + auto-fire on mobile.
+
+```sh
+cd starfall-survival
+python3 -m http.server 8000   # then open http://localhost:8000
+node --test                   # 14 tests
+```
+
+## Why these projects
 
 Hiring teams have seen enough chatbots. These projects aim to show the parts
 that make AI systems hold up in production: orchestration with memory and

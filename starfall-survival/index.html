@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Starfall Survival — a tiny space-survival game</title>
+  <meta name="description" content="Starfall Survival: an original browser space-survival game. Fight alien waves, manage your oxygen, and survive the purple planet. Vanilla JS + Canvas." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120a2e'/%3E%3Cpath d='M32 10l5.5 14.5L52 30l-14.5 5.5L32 50l-5.5-14.5L12 30l14.5-5.5z' fill='%2364ffda'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <h1>✦ Starfall Survival</h1>
+      <p>Stranded on a purple planet. Fight the waves, watch your oxygen, survive.</p>
+    </header>
+
+    <div class="stage" id="stage">
+      <canvas id="game" width="960" height="540" aria-label="Starfall Survival game canvas"></canvas>
+
+      <!-- HUD -->
+      <div class="hud" id="hud" hidden>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="bar-label">♥ Health</span>
+            <div class="bar"><div class="bar-fill health" id="healthFill"></div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">◍ Oxygen</span>
+            <div class="bar"><div class="bar-fill oxygen" id="oxygenFill"></div></div>
+          </div>
+        </div>
+        <div class="stats">
+          <span id="waveLabel">Wave 1</span>
+          <span id="scoreLabel">Score 0</span>
+          <span id="enemiesLabel">Aliens 0</span>
+        </div>
+        <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game">❚❚</button>
+      </div>
+
+      <div class="banner" id="banner" hidden></div>
+
+      <!-- Start screen -->
+      <section class="overlay" id="startScreen">
+        <h2>✦ Starfall Survival</h2>
+        <p class="story">
+          Your ship broke up over an uncharted purple planet. The local wildlife
+          is not friendly, and your suit oxygen is finite. Hold the landing
+          zone, blast the waves, and grab oxygen canisters to stay alive.
+        </p>
+        <ul class="controls">
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> move</li>
+          <li><kbd>Mouse</kbd> aim · <kbd>Click</kbd> / <kbd>Space</kbd> shoot</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> pause · collect <span class="mint">◍ oxygen canisters</span></li>
+          <li>Touch: left thumb = joystick · right thumb hold = auto-fire</li>
+        </ul>
+        <button class="big-btn" id="startBtn" type="button">▶ Start surviving</button>
+        <p class="best" id="bestLabel"></p>
+      </section>
+
+      <!-- Pause -->
+      <section class="overlay" id="pauseScreen" hidden>
+        <h2>Paused</h2>
+        <p>The aliens wait for no one. Well — except now.</p>
+        <button class="big-btn" id="resumeBtn" type="button">▶ Resume</button>
+        <button class="ghost-btn" id="restartBtnPause" type="button">↻ Restart run</button>
+      </section>
+
+      <!-- Game over -->
+      <section class="overlay" id="gameOverScreen" hidden>
+        <h2 class="danger" id="gameOverTitle">Signal lost</h2>
+        <p id="gameOverReason">The planet claims another explorer.</p>
+        <div class="final-stats" id="finalStats"></div>
+        <button class="big-btn" id="restartBtn" type="button">↻ Try again</button>
+        <p class="hint">or press <kbd>Space</kbd></p>
+      </section>
+    </div>
+
+    <footer class="foot">
+      <p>Built with vanilla JavaScript + Canvas — no engine, no assets, everything drawn in code.
+         Pure game logic is unit-tested with <code>node --test</code>.</p>
+    </footer>
+  </main>
+
+  <script src="logic.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
