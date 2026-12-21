@@ -1,5 +1,7 @@
 # AI Engineering Projects
 
+[![Tests](https://github.com/VigneshDevarakonda/Projects/actions/workflows/tests.yml/badge.svg)](https://github.com/VigneshDevarakonda/Projects/actions/workflows/tests.yml)
+
 Three production-minded AI systems, each runnable end to end offline —
 Python 3.11+, standard library only, no API keys or installs needed for the
 demos and tests. Each project documents its architecture, design trade-offs,
