@@ -413,7 +413,7 @@ function stepSingle(){
   episodeReward += lastBreakdown.total;
   emitFlame(state, a, 1);
   if (state.done){
-    if (state.landed){ showBanner('✅ LANDED  +' + Math.round(episodeReward), '#64ffda'); burst(state.x, state.y, '#64ffda', 46); }
+    if (state.landed){ showBanner('🚀 TOUCHDOWN CONFIRMED  +' + Math.round(episodeReward), '#64ffda'); touchdownDust(state.x, L.PAD_Y); }
     else { showBanner('💥 CRASHED  ' + Math.round(episodeReward), '#ff7a7a'); burst(state.x, state.y, '#ffb35c', 60); shake = 9; }
   }
 }
@@ -439,6 +439,13 @@ function burst(x,y,color,n){
     var a = Math.random()*Math.PI*2, sp = 30+Math.random()*190;
     particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,life:1,
       decay:0.012+Math.random()*0.02,r:1.5+Math.random()*3.2,hue:null,color:color});
+  }
+}
+function touchdownDust(x,y){
+  for (var i=0;i<70;i++){
+    var dir = i%2 ? 1 : -1, sp = 60+Math.random()*220;
+    particles.push({x:x+(Math.random()-0.5)*30,y:y-2,vx:dir*sp,vy:-Math.random()*26,life:1,
+      decay:0.008+Math.random()*0.014,r:2.5+Math.random()*5,hue:'210,225,232'});
   }
 }
 function stepParticles(){
@@ -530,6 +537,16 @@ function drawPad(){
   ctx.fillStyle = pg; ctx.fillRect(x0-4,y-4,(x1-x0)+8,7);
   ctx.strokeStyle = 'rgba(100,255,218,'+(0.65+0.35*pulse)+')'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x0-4,y-4); ctx.lineTo(x1+4,y-4); ctx.stroke();
+  // landing-zone target rings (LZ style)
+  ctx.save(); ctx.translate(L.PAD_X, y-2); ctx.scale(1,0.16);
+  [58,40,22].forEach(function(r,i){
+    ctx.beginPath(); ctx.arc(0,0,r,0,6.29);
+    ctx.strokeStyle='rgba(255,255,255,'+(0.75-i*0.18)+')'; ctx.lineWidth=5; ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(0,0,7,0,6.29); ctx.fillStyle='#64ffda'; ctx.fill();
+  ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.font='bold 11px Inter,system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.fillText('LZ-1', L.PAD_X, y+26);
   // runway lights
   for (var i=0;i<=6;i++){
     var lx = x0 + i*(x1-x0)/6;
@@ -561,79 +578,95 @@ function drawRocket(s, alpha, hero){
   var gy = L.terrainY(s.x), alt = Math.max(0, gy - s.y);
   var shScale = Math.max(0.25, 1 - alt/520);
   ctx.save(); ctx.globalAlpha = alpha * 0.42 * shScale;
-  ctx.beginPath(); ctx.ellipse(s.x, gy+5, 34*shScale+8, 6*shScale+2, 0, 0, 6.29);
+  ctx.beginPath(); ctx.ellipse(s.x, gy+5, 40*shScale+8, 6*shScale+2, 0, 0, 6.29);
   ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
 
+  // landing legs deploy as it nears the ground (like Falcon 9), fully out on touchdown
+  var deploy = s.landed ? 1 : Math.max(0, Math.min(1, (170 - alt) / 130));
   ctx.save();
-  ctx.translate(s.x, s.y); ctx.rotate(s.angle); ctx.globalAlpha = alpha;
-  if (hero){ ctx.shadowColor = 'rgba(100,255,218,0.55)'; ctx.shadowBlur = 18; }
-  // flame
+  ctx.translate(s.x, s.y - 17); ctx.rotate(s.angle); ctx.globalAlpha = alpha;
+  if (hero){ ctx.shadowColor = 'rgba(160,220,255,0.45)'; ctx.shadowBlur = 16; }
+  // center-engine plume (long, bright, tapering)
   if (s.lastAction === 2 && s.fuel > 0 && !s.done){
-    var fl = 26 + Math.random()*20;
-    var fg = ctx.createLinearGradient(0,16,0,16+fl+16);
-    fg.addColorStop(0,'rgba(255,255,230,0.98)'); fg.addColorStop(0.35,'rgba(255,190,80,0.92)');
-    fg.addColorStop(0.75,'rgba(255,110,40,0.55)'); fg.addColorStop(1,'rgba(255,80,30,0)');
-    ctx.beginPath(); ctx.moveTo(-7,16);
-    ctx.quadraticCurveTo(0,16+fl+16,7,16); ctx.closePath(); ctx.fillStyle = fg; ctx.fill();
+    var fl = 44 + Math.random()*26;
+    var fg = ctx.createLinearGradient(0,30,0,30+fl+22);
+    fg.addColorStop(0,'rgba(255,255,245,0.99)'); fg.addColorStop(0.25,'rgba(255,214,130,0.95)');
+    fg.addColorStop(0.65,'rgba(255,140,60,0.55)'); fg.addColorStop(1,'rgba(255,90,40,0)');
+    ctx.beginPath(); ctx.moveTo(-5.5,30);
+    ctx.quadraticCurveTo(-2,30+fl*0.55,0,30+fl+22);
+    ctx.quadraticCurveTo(2,30+fl*0.55,5.5,30); ctx.closePath(); ctx.fillStyle = fg; ctx.fill();
+    // mach diamonds
+    ctx.fillStyle='rgba(255,255,255,0.85)';
+    [0.22,0.42,0.6].forEach(function(t){
+      ctx.beginPath(); ctx.ellipse(0,30+fl*t,2.6*(1-t),4.5*(1-t)+1.5,0,0,6.29); ctx.fill();
+    });
   }
+  // cold-gas thruster puffs at the top
   if ((s.lastAction===1||s.lastAction===3) && s.fuel>0 && !s.done){
     var dir = s.lastAction===1 ? -1 : 1;
-    var sg = ctx.createLinearGradient(dir*12,0,dir*34,0);
-    sg.addColorStop(0,'rgba(210,245,255,0.95)'); sg.addColorStop(1,'rgba(120,200,255,0)');
-    ctx.beginPath(); ctx.moveTo(dir*12,-12); ctx.lineTo(dir*36,-6); ctx.lineTo(dir*12,0);
+    var sg = ctx.createLinearGradient(dir*8,-38,dir*34,-38);
+    sg.addColorStop(0,'rgba(235,248,255,0.95)'); sg.addColorStop(1,'rgba(160,210,255,0)');
+    ctx.beginPath(); ctx.moveTo(dir*8,-42); ctx.lineTo(dir*36,-38); ctx.lineTo(dir*8,-34);
     ctx.closePath(); ctx.fillStyle = sg; ctx.fill();
   }
-  // legs
-  ctx.strokeStyle = '#9fb6c2'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-  [[-9,-17],[9,17]].forEach(function(l){
-    ctx.beginPath(); ctx.moveTo(l[0],12); ctx.lineTo(l[1],21); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(l[1]-6,22); ctx.lineTo(l[1]+6,22); ctx.stroke();
+  // landing legs (carbon-black, splayed, with foot pads)
+  if (deploy > 0.02){
+    ctx.strokeStyle = '#14181d'; ctx.lineCap='round';
+    [-1,1].forEach(function(d){
+      var hipX=d*7, hipY=14, footX=d*(10+20*deploy), footY=20+13*deploy;
+      ctx.lineWidth=4.2;
+      ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(footX,footY); ctx.stroke();
+      ctx.lineWidth=2.2; ctx.strokeStyle='#232a31';
+      ctx.beginPath(); ctx.moveTo(d*6,26); ctx.lineTo(footX,footY); ctx.stroke();
+      ctx.strokeStyle='#14181d'; ctx.lineWidth=3.4;
+      ctx.beginPath(); ctx.moveTo(footX-7,footY+1.5); ctx.lineTo(footX+7,footY+1.5); ctx.stroke();
+    });
+  }
+  // grid fins near the top (titanium lattice)
+  [-1,1].forEach(function(d){
+    ctx.save(); ctx.translate(d*10.5,-34); ctx.rotate(d*0.12);
+    ctx.fillStyle='#3a424b'; ctx.fillRect(d<0?-7:0,-6,7,12);
+    ctx.strokeStyle='rgba(200,220,235,0.75)'; ctx.lineWidth=0.8;
+    for(var i=0;i<=3;i++){ ctx.beginPath(); ctx.moveTo(d<0?-7:0,-6+i*4); ctx.lineTo(d<0?0:7,-6+i*4); ctx.stroke(); }
+    for(var j=0;j<=2;j++){ ctx.beginPath(); ctx.moveTo((d<0?-7:0)+j*3.5,-6); ctx.lineTo((d<0?-7:0)+j*3.5,6); ctx.stroke(); }
+    ctx.restore();
   });
-  // fins
-  [[-1],[1]].forEach(function(f){
-    var d = f[0];
-    var finG = ctx.createLinearGradient(d*8,0,d*20,0);
-    finG.addColorStop(0,'#e4574d'); finG.addColorStop(1,'#8e2620');
-    ctx.beginPath();
-    ctx.moveTo(d*9,-2); ctx.quadraticCurveTo(d*21,8,d*19,19);
-    ctx.lineTo(d*9,17); ctx.closePath(); ctx.fillStyle = finG; ctx.fill();
-  });
-  // body: capsule with cylindrical shading
-  var body = ctx.createLinearGradient(-13,0,13,0);
-  body.addColorStop(0,'#5d7484'); body.addColorStop(0.28,'#dfeaf0');
-  body.addColorStop(0.5,'#ffffff'); body.addColorStop(0.78,'#a9bfcc'); body.addColorStop(1,'#46596a');
+  // booster body: tall white cylinder
+  var body = ctx.createLinearGradient(-10,0,10,0);
+  body.addColorStop(0,'#6d7c88'); body.addColorStop(0.3,'#e8eef2');
+  body.addColorStop(0.52,'#ffffff'); body.addColorStop(0.8,'#b4c2cc'); body.addColorStop(1,'#55636e');
   ctx.beginPath();
-  ctx.moveTo(0,-30);
-  ctx.bezierCurveTo(11,-20, 13,-8, 13,6);
-  ctx.lineTo(13,15); ctx.quadraticCurveTo(13,19,8,19);
-  ctx.lineTo(-8,19); ctx.quadraticCurveTo(-13,19,-13,15);
-  ctx.lineTo(-13,6);
-  ctx.bezierCurveTo(-13,-8,-11,-20,0,-30);
-  ctx.closePath(); ctx.fillStyle = body; ctx.fill();
-  ctx.strokeStyle = 'rgba(10,25,35,0.35)'; ctx.lineWidth = 1; ctx.stroke();
-  // nose band + stripe
+  ctx.moveTo(-9,-46); ctx.lineTo(9,-46); ctx.lineTo(9,28);
+  ctx.quadraticCurveTo(9,32,5,32); ctx.lineTo(-5,32); ctx.quadraticCurveTo(-9,32,-9,28);
+  ctx.closePath(); ctx.fillStyle=body; ctx.fill();
+  ctx.strokeStyle='rgba(10,25,35,0.35)'; ctx.lineWidth=1; ctx.stroke();
   ctx.save(); ctx.clip();
-  ctx.fillStyle = '#e4574d'; ctx.fillRect(-14,-19,28,5);
-  ctx.fillStyle = 'rgba(100,255,218,0.9)'; ctx.fillRect(-14,10,28,3.4);
+  // black interstage at top
+  ctx.fillStyle='#10141a'; ctx.fillRect(-10,-46,20,13);
+  ctx.fillStyle='rgba(255,255,255,0.16)'; ctx.fillRect(-4,-46,3.4,13);
+  // raceway stripe
+  ctx.fillStyle='rgba(20,28,36,0.85)'; ctx.fillRect(5.6,-33,2.4,61);
+  // soot / scorch streaks near base (flown booster look)
+  var soot=ctx.createLinearGradient(0,2,0,32);
+  soot.addColorStop(0,'rgba(40,42,46,0)'); soot.addColorStop(1,'rgba(40,42,46,0.55)');
+  ctx.fillStyle=soot; ctx.fillRect(-10,2,20,30);
+  ctx.fillStyle='rgba(35,37,40,0.35)';
+  [[-6,14,2.6,18],[-1,18,2,14],[3,12,2.4,20]].forEach(function(r){ ctx.fillRect(r[0],r[1],r[2],r[3]); });
   // specular highlight
-  var hl = ctx.createLinearGradient(-9,0,2,0);
-  hl.addColorStop(0,'rgba(255,255,255,0)'); hl.addColorStop(0.5,'rgba(255,255,255,0.55)');
-  hl.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle = hl; ctx.fillRect(-10,-30,11,50);
+  var hl=ctx.createLinearGradient(-7,0,1,0);
+  hl.addColorStop(0,'rgba(255,255,255,0)'); hl.addColorStop(0.5,'rgba(255,255,255,0.6)'); hl.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=hl; ctx.fillRect(-8,-46,8,78);
+  // lettering down the booster
+  ctx.save(); ctx.translate(-2.6,16); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#1b2733'; ctx.font='bold 8.5px Inter,system-ui,sans-serif';
+  ctx.textAlign='left'; ctx.fillText('F A L C O N',0,3); ctx.restore();
   ctx.restore();
-  // window
-  var wg = ctx.createRadialGradient(-2,-8,1,0,-5,8);
-  wg.addColorStop(0,'#c9f4ff'); wg.addColorStop(0.55,'#3d8fb8'); wg.addColorStop(1,'#123c55');
-  ctx.beginPath(); ctx.arc(0,-5,6.6,0,6.29); ctx.fillStyle = wg; ctx.fill();
-  ctx.strokeStyle = '#7e97a6'; ctx.lineWidth = 1.8; ctx.stroke();
-  ctx.beginPath(); ctx.arc(-2.2,-7.6,1.9,0,6.29);
-  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
-  // engine nozzle
-  ctx.beginPath(); ctx.moveTo(-6,19); ctx.lineTo(6,19); ctx.lineTo(8.5,25); ctx.lineTo(-8.5,25);
-  ctx.closePath();
-  var ng = ctx.createLinearGradient(-8,0,8,0);
-  ng.addColorStop(0,'#39434c'); ng.addColorStop(0.5,'#8b98a3'); ng.addColorStop(1,'#2c343c');
-  ctx.fillStyle = ng; ctx.fill();
+  // engine section + center nozzle
+  ctx.fillStyle='#14181d'; ctx.fillRect(-9,26,18,6);
+  ctx.beginPath(); ctx.moveTo(-4,32); ctx.lineTo(4,32); ctx.lineTo(6,38); ctx.lineTo(-6,38); ctx.closePath();
+  var ng=ctx.createLinearGradient(-6,0,6,0);
+  ng.addColorStop(0,'#2c343c'); ng.addColorStop(0.5,'#9aa7b1'); ng.addColorStop(1,'#232a31');
+  ctx.fillStyle=ng; ctx.fill();
   ctx.restore();
 }
 function drawParticles(){
