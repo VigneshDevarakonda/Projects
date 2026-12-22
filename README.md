@@ -2,9 +2,9 @@
 
 [![Tests](https://github.com/VigneshDevarakonda/Projects/actions/workflows/tests.yml/badge.svg)](https://github.com/VigneshDevarakonda/Projects/actions/workflows/tests.yml)
 
-Three production-minded AI systems, plus an original browser game —, each runnable end to end offline —
-Python 3.11+, standard library only, no API keys or installs needed for the
-demos and tests. Each project documents its architecture, design trade-offs,
+Production-minded AI systems and from-scratch builds, each runnable end to end
+offline — Python 3.11+, mostly standard library only (Vgpt uses NumPy), no API
+keys needed for the demos and tests. Each project documents its architecture, design trade-offs,
 and failure modes in its own README.
 
 ## 1. [Agent Orchestration System](agent-orchestration-system/)
@@ -63,6 +63,68 @@ cd starfall-survival
 python3 -m http.server 8000   # then open http://localhost:8000
 node --test                   # 14 tests
 ```
+
+## 5. [Vgpt — GPT from Scratch](vgpt/)
+
+A character-level GPT built from scratch: own reverse-mode autograd over NumPy,
+multi-head causal self-attention, layer norm, Adam training, temperature/top-k
+generation. Demo training drops loss 3.29 → 0.28 and generates recognisable text.
+
+```sh
+cd vgpt && pip install -r requirements.txt
+python3 -m vgpt.cli train && python3 -m vgpt.cli generate --prompt "the rocket "
+python3 -m unittest discover -s tests -v   # 8 tests
+```
+
+## 6. [RAG from Scratch](rag-from-scratch/)
+
+Every RAG stage hand-built, no frameworks: loader, chunker, TF-IDF embeddings,
+cosine vector store, retriever, cited extractive answers with refusal.
+
+```sh
+cd rag-from-scratch
+python3 -m rag_from_scratch demo
+python3 -m unittest discover -s tests -v   # 9 tests
+```
+
+## 7. [Duck Ai — GitHub Issue Fixer Agent](github-issue-agent/)
+
+An agent that reads a GitHub issue, explores the repo, proposes a fix diff,
+verifies it by running the repo's tests in a sandbox, and iterates until green.
+
+```sh
+cd github-issue-agent
+python3 -m issue_agent demo
+python3 -m unittest discover -s tests -v   # 9 tests
+```
+
+## 8. [MCP Server](mcp-server/)
+
+A Model Context Protocol server from scratch: JSON-RPC 2.0 over stdio,
+tools/resources/prompts, five tools, Claude Desktop + Cursor config included.
+
+```sh
+cd mcp-server
+python3 examples/client_demo.py
+python3 -m unittest discover -s tests -v   # 23 tests
+```
+
+## 9. [RAG Evals](rag-evals/)
+
+A 50-question evaluation harness: exact match, token F1, recall@k, MRR, citation
+and refusal accuracy, failure analysis, config comparison. Baseline scores 44/50.
+
+```sh
+cd rag-evals
+python3 -m rag_evals run
+python3 -m unittest discover -s tests -v   # 9 tests
+```
+
+## 10. [Rocket Lander RL](rocket-lander-rl/)
+
+Train an AI to land a Falcon-style rocket in the browser: neuroevolution,
+reward-shaping sliders, and a futuristic Earth → Mars → Earth mission mode.
+Live: https://vigneshdevarakonda.github.io/rocket/
 
 ## Why these projects
 

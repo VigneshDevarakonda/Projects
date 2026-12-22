@@ -1,0 +1,3 @@
+Model Context Protocol notes.
+MCP lets AI applications connect to tools, resources, and prompts through one standard protocol.
+This workspace folder is searchable with the search_files tool.

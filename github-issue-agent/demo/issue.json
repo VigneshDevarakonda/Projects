@@ -1,0 +1,1 @@
+{"body":"The average function in calculator.py is broken. average([10, 20, 30]) should return 20.0 but returns 15.0 instead. Looks like the divisor is off by one. Please fix average so the tests pass.","html_url":"https://github.com/example/calculator/issues/42","labels":[{"name":"bug"}],"number":42,"title":"average() returns wrong result"}
