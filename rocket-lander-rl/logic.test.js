@@ -73,3 +73,27 @@ test('neuroevolution improves and learns to land', () => {
   assert.ok(best > 150, 'best genome should land: ' + best);
   assert.ok(landings > 20, 'population should land often: ' + landings);
 });
+
+test('mission: autopilot flies Earth -> Mars -> Earth and completes', () => {
+  const m = L.createMission({auto: true});
+  const seen = [];
+  for (let i = 0; i < 60 * 240 && !m.done; i++) {
+    L.stepMission(m, null, 1 / 60);
+    if (!seen.includes(m.phase)) seen.push(m.phase);
+  }
+  assert.strictEqual(m.phase, 'complete', 'ended in ' + m.phase + ' ' + m.reason + ' seen=' + seen.join(','));
+  for (const ph of ['launch','cruiseMars','marsDescent','marsSurface','marsLaunch','cruiseEarth','reentry','earthLanding'])
+    assert.ok(seen.includes(ph), 'missing phase ' + ph + ' in ' + seen.join(','));
+  assert.ok(m.stats.marsTouchdown !== null && m.stats.earthTouchdown !== null);
+  assert.ok(m.fuel >= 0);
+});
+
+test('mission: manual free-fall descent crashes, phases are known', () => {
+  const m = L.createMission({auto: false});
+  m.phase = 'marsDescent'; m.env = 'mars'; m.gravity = 32;
+  m.x = L.PAD_X; m.y = 120; m.vx = 0; m.vy = 0;
+  for (let i = 0; i < 60 * 30 && !m.done; i++) L.stepMission(m, {thrust: 0, rotate: 0}, 1 / 60);
+  assert.strictEqual(m.phase, 'crashed');
+  L.MISSION_PHASES.forEach(p => assert.strictEqual(typeof p, 'string'));
+  assert.strictEqual(L.marsTerrainY(L.PAD_X), L.PAD_Y);
+});

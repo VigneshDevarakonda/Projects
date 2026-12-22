@@ -32,7 +32,19 @@
   .panel{background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:16px}
   .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:16px 0 10px}
   .panel h2:first-child{margin-top:0}
-  .seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .caption{position:absolute;top:52px;left:0;right:0;text-align:center;pointer-events:none;opacity:0}
+  .caption.show{animation:cap 3.4s ease forwards}
+  @keyframes cap{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
+  .caption .t{font-size:clamp(19px,3.6vw,32px);font-weight:800;letter-spacing:.22em;color:#eafff8;text-shadow:0 0 22px rgba(100,255,218,.65),0 3px 14px rgba(0,0,0,.8)}
+  .caption .s{font-size:13px;color:#bfe9dd;letter-spacing:.08em;margin-top:3px;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+  .countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(70px,14vw,150px);
+    font-weight:800;color:rgba(234,255,248,.92);text-shadow:0 0 44px rgba(100,255,218,.8);pointer-events:none}
+  #timeline{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  #timeline span{font-size:10px;letter-spacing:.06em;padding:4px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  #timeline span.on{background:var(--mint);color:#00231a;border-color:var(--mint);font-weight:750}
+  .fuelwrap{height:9px;background:#081018;border:1px solid #16222b;border-radius:99px;overflow:hidden;margin-top:6px}
+  #fuelBar{height:100%;background:linear-gradient(90deg,#2ee6b8,#64ffda);width:100%;transition:width .2s}
   button{font:inherit;cursor:pointer}
   .seg button,.row button{background:#0a141c;color:var(--text);border:1px solid var(--line);border-radius:10px;
     padding:9px 6px;font-size:13px;font-weight:650;transition:.15s}
@@ -62,20 +74,25 @@
 <body>
 <header>
   <div>
-    <h1>🚀 Rocket Lander <span>RL</span></h1>
-    <p class="sub">Fly it yourself, then watch a neural network learn to land through neuroevolution.
-    Break the reward function with the hover bonus and see what the AI learns instead.</p>
+    <h1>🚀 Falcon Mission <span>· Earth → Mars → Earth</span></h1>
+    <p class="sub">Fly a Falcon-style booster to Mars and back — or let autopilot fly the whole mission.
+    Then train a neural network to land with neuroevolution and break its reward function.</p>
   </div>
 </header>
 <div class="layout">
   <div class="stage">
     <canvas id="game" width="1000" height="600"></canvas>
     <div class="hud">
-      <div class="pill">Mode <b id="hudMode">Train AI</b></div>
-      <div class="pill">Gen <b id="hudGen">0</b></div>
-      <div class="pill">Reward <b id="hudReward">0</b></div>
-      <div class="pill">Fuel <b id="hudFuel">100</b></div>
+      <div class="pill">Mode <b id="hudMode">Mission</b></div>
+      <div class="pill"><b id="hudPhase">COUNTDOWN</b></div>
+      <div class="pill">Alt <b id="hudAlt">0 km</b></div>
+      <div class="pill">Vel <b id="hudVel">0 km/h</b></div>
+      <div class="pill"><b id="hudGen">AUTO</b></div>
+      <div class="pill">T+ <b id="hudReward">0s</b></div>
+      <div class="pill">Fuel <b id="hudFuel">100%</b></div>
     </div>
+    <div class="caption" id="caption"><div class="t" id="captionTitle"></div><div class="s" id="captionSub"></div></div>
+    <div class="countdown" id="countdown"></div>
     <div class="banner" id="banner"></div>
     <div class="touch">
       <button id="tLeft" aria-label="Left engine">◀</button>
@@ -86,9 +103,10 @@
   <aside class="panel">
     <h2>Mode</h2>
     <div class="seg">
-      <button data-mode="play">🎮 Play</button>
+      <button data-mode="mission" class="active">🪐 Mission: Mars</button>
+      <button data-mode="play">🎮 Play lander</button>
       <button data-mode="watch">👀 Watch AI</button>
-      <button data-mode="train" class="active">🧠 Train AI</button>
+      <button data-mode="train">🧠 Train AI</button>
     </div>
     <div class="row">
       <select id="speed" aria-label="Training speed">
@@ -102,6 +120,31 @@
       <button id="newEpisode">New episode</button>
     </div>
 
+    <div id="missionPanel">
+      <h2>Mission control</h2>
+      <div class="row">
+        <button id="autoBtn">🤖 Autopilot: ON</button>
+        <button id="restartMission">↻ Restart mission</button>
+      </div>
+      <div id="timeline">
+        <span data-ph="countdown">Countdown</span><span data-ph="launch">Launch</span>
+        <span data-ph="cruiseMars">→ Mars</span><span data-ph="marsDescent">Mars landing</span>
+        <span data-ph="marsSurface">On Mars</span><span data-ph="marsLaunch">Mars liftoff</span>
+        <span data-ph="cruiseEarth">→ Earth</span><span data-ph="reentry">Re-entry</span>
+        <span data-ph="earthLanding">LZ-1 landing</span><span data-ph="complete">Complete</span>
+      </div>
+      <div class="stats" style="margin-top:10px">
+        <div class="stat"><div class="k">Phase</div><div class="v" id="mPhase" style="font-size:14px">—</div></div>
+        <div class="stat"><div class="k">Fuel</div><div class="v" id="mFuel">100%</div></div>
+        <div class="stat"><div class="k">Altitude</div><div class="v" id="mAlt" style="font-size:15px">0 km</div></div>
+        <div class="stat"><div class="k">Velocity</div><div class="v" id="mVel" style="font-size:15px">0 km/h</div></div>
+      </div>
+      <div class="fuelwrap"><div id="fuelBar"></div></div>
+      <p class="hint">Manual flight: hold <kbd>↑</kbd>/<kbd>W</kbd> for thrust, <kbd>←</kbd><kbd>→</kbd> to tilt
+      (touch buttons work too). Follow the dashed guidance line to the pad, kill your speed, land upright.
+      Autopilot flies the whole Earth → Mars → Earth mission if you just want to watch.</p>
+    </div>
+    <div id="trainPanel" style="display:none">
     <h2>Training</h2>
     <div class="stats">
       <div class="stat"><div class="k">Generation</div><div class="v" id="stGen">0</div></div>
@@ -116,10 +159,11 @@
     <div id="sliders"></div>
     <div class="breakdown" id="breakdown"></div>
 
+    </div>
     <h2>Observation (8 numbers)</h2>
     <div class="obs" id="obs"></div>
-    <p class="hint">Play: <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>D</kbd> for engines.
-    Land gently on the glowing pad between the flags. In Train mode every ghost is one member of the evolving population.</p>
+    <p class="hint">Lander modes: <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>D</kbd> for engines.
+    In Train mode every ghost is one member of the evolving population.</p>
   </aside>
 </div>
 <footer>Neuroevolution in your browser · population 60 · 8 → 16 → 4 neural net · no servers, no libraries</footer>
@@ -307,18 +351,194 @@
     return { population: next, bestIndex: order[0] };
   }
 
+
+  /* ---- Mission mode: Earth -> Mars -> Earth (pure, headless-testable) ---- */
+  var MISSION_PHASES = ['countdown','launch','cruiseMars','marsDescent','marsSurface',
+    'marsLaunch','cruiseEarth','reentry','earthLanding','complete','crashed'];
+  var M_GRAVITY = { earth: 55, mars: 32, space: 0 };
+  function marsTerrainY(x) {
+    if (x >= PAD_X - PAD_HALF && x <= PAD_X + PAD_HALF) return PAD_Y;
+    var d = Math.min(Math.abs(x - (PAD_X - PAD_HALF)), Math.abs(x - (PAD_X + PAD_HALF)));
+    var blend = clamp(d / 90, 0, 1);
+    var hills = 498 + Math.sin(x * 0.009 + 2.1) * 30 + Math.sin(x * 0.005) * 52 + Math.sin(x * 0.031) * 8;
+    return PAD_Y + (hills - PAD_Y) * blend;
+  }
+  function createMission(opts) {
+    opts = opts || {};
+    return {
+      phase: 'countdown', phaseT: 0, t: 0, auto: opts.auto !== false,
+      x: PAD_X, y: PAD_Y - 16, vx: 0, vy: 0, angle: 0, angVel: 0,
+      fuel: 100, thrusting: false, throttle: 0, rotateInput: 0,
+      countdown: 3.2, progress: 0, env: 'earth', gravity: M_GRAVITY.earth,
+      landed: false, crashed: false, done: false, reason: '',
+      events: [], stats: { maxAltKm: 0, marsTouchdown: null, earthTouchdown: null, fuelUsed: 0 },
+      _from: null, _lifted: false
+    };
+  }
+  function setPhase(m, phase) {
+    m.phase = phase; m.phaseT = 0; m.progress = 0;
+    m.events.push('phase:' + phase);
+    if (phase === 'launch' || phase === 'marsLaunch') { m._lifted = false; }
+    if (phase === 'cruiseMars' || phase === 'cruiseEarth') {
+      m.env = 'space'; m.gravity = 0;
+      m._from = { x: m.x, y: m.y, angle: m.angle };
+    }
+    if (phase === 'marsDescent') {
+      m.env = 'mars'; m.gravity = M_GRAVITY.mars;
+      m.x = 250; m.y = 70; m.vx = 58; m.vy = 16; m.angle = 0.22; m.angVel = 0; m.landed = false;
+    }
+    if (phase === 'reentry') {
+      m.env = 'earth'; m.gravity = M_GRAVITY.earth;
+      m.x = 170; m.y = 40; m.vx = 155; m.vy = 62; m.angle = -0.95; m.angVel = 0; m.landed = false;
+    }
+  }
+  function angleLerp(a, b, t) {
+    var d = b - a;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return a + d * t;
+  }
+  function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  // PD guidance: returns {thrust:0..1, rotate:-1..1} to land on pad / fly profile
+  function missionAutopilot(m) {
+    var targetAngle = 0, thrust = 0;
+    if (m.phase === 'launch' || m.phase === 'marsLaunch') {
+      var alt = (PAD_Y - 16) - m.y;
+      targetAngle = clamp(alt / 900, 0, 1) * 0.42; // gravity turn
+      thrust = 1;
+    } else if (m.phase === 'reentry') {
+      var sp = Math.hypot(m.vx, m.vy);
+      targetAngle = Math.atan2(-m.vx, Math.max(m.vy, 1)); // retrograde burn
+      thrust = sp > 82 ? 0.9 : 0;
+    } else { // descent / landing
+      var alt2 = (PAD_Y - 16) - m.y;
+      var desVx = clamp((PAD_X - m.x) * 0.38, -58, 58);
+      var desVy = clamp(alt2 * 0.42, 7, 68);
+      var ax = (desVx - m.vx) * 1.35;
+      var ay = (desVy - m.vy) * 1.35;
+      var tx = ax, ty = m.gravity - ay; // required thrust vector components
+      targetAngle = clamp(Math.atan2(tx, Math.max(ty, 12)), -0.85, 0.85);
+      thrust = clamp(Math.hypot(tx, Math.max(ty, 0)) / 130, 0, 1);
+      if (alt2 < 26 && Math.abs(m.x - PAD_X) < 40) { targetAngle *= 0.4; }
+    }
+    var err = targetAngle - m.angle;
+    while (err > Math.PI) err -= 2 * Math.PI;
+    while (err < -Math.PI) err += 2 * Math.PI;
+    var rotate = clamp(err * 3.2 - m.angVel * 1.15, -1, 1);
+    return { thrust: thrust, rotate: rotate };
+  }
+  function missionCrash(m, reason) {
+    m.phase = 'crashed'; m.crashed = true; m.done = true; m.reason = reason;
+    m.thrusting = false; m.events.push('crashed');
+  }
+  function stepMission(m, input, dt) {
+    if (m.done) return m;
+    dt = Math.min(dt || DT, 0.05);
+    m.t += dt; m.phaseT += dt;
+    input = input || { thrust: 0, rotate: 0 };
+    var ctl = m.auto ? missionAutopilot(m) : input;
+    m.rotateInput = ctl.rotate || 0;
+    var throttle = clamp(ctl.thrust || 0, 0, 1);
+    if (m.fuel <= 0) throttle = 0;
+    m.throttle = throttle; m.thrusting = throttle > 0.03;
+
+    if (m.phase === 'countdown') {
+      m.countdown -= dt; m.thrusting = false; m.throttle = 0;
+      if (m.countdown <= 0) { setPhase(m, 'launch'); m.events.push('liftoff'); }
+      return m;
+    }
+    if (m.phase === 'marsSurface') {
+      m.thrusting = false; m.throttle = 0;
+      m.fuel = Math.min(100, m.fuel + dt * 14); // ISRU refuel on Mars
+      if (m.phaseT > 4.2) { setPhase(m, 'marsLaunch'); m.events.push('marsLiftoff'); }
+      return m;
+    }
+    if (m.phase === 'cruiseMars' || m.phase === 'cruiseEarth') {
+      var dur = 9, p = clamp(m.phaseT / dur, 0, 1), e = easeInOut(p);
+      m.progress = p;
+      var dir = m.phase === 'cruiseMars' ? 1 : -1;
+      var nx = 500 + dir * (e - 0.5) * 560;
+      var ny = 300 - Math.sin(e * Math.PI) * 150;
+      m.vx = (nx - m.x) / dt; m.vy = (ny - m.y) / dt;
+      m.x = nx; m.y = ny;
+      m.angle = angleLerp(m.angle, dir * 1.25, Math.min(1, dt * 1.6));
+      m.thrusting = p < 0.12 || p > 0.88; m.throttle = m.thrusting ? 0.7 : 0;
+      if (p >= 1) setPhase(m, m.phase === 'cruiseMars' ? 'marsDescent' : 'reentry');
+      return m;
+    }
+
+    // powered / ballistic flight phases
+    var burn = throttle * dt * 2.0;
+    m.fuel = Math.max(0, m.fuel - burn); m.stats.fuelUsed += burn;
+    m.angVel += m.rotateInput * 2.3 * dt;
+    m.angVel *= Math.pow(0.12, dt); // angular damping
+    m.angle += m.angVel * dt;
+    var thrustAccel = 132 * throttle;
+    m.vx += Math.sin(m.angle) * thrustAccel * dt;
+    m.vy += (m.gravity - Math.cos(m.angle) * thrustAccel) * dt;
+    // atmospheric drag (stronger low + fast: re-entry braking)
+    var altNow = (PAD_Y - 16) - m.y;
+    var drag = m.env === 'space' ? 0 : clamp(0.55 - altNow / 1600, 0.02, 0.55) * (m.phase === 'reentry' ? 1.9 : 0.35);
+    var sp2 = Math.hypot(m.vx, m.vy);
+    if (sp2 > 0) { var k = Math.max(0, 1 - drag * sp2 * dt / 260); m.vx *= k; m.vy *= k; }
+    m.x += m.vx * dt; m.y += m.vy * dt;
+    if (m.x < 24) { m.x = 24; m.vx = Math.abs(m.vx) * 0.4; }
+    if (m.x > W - 24) { m.x = W - 24; m.vx = -Math.abs(m.vx) * 0.4; }
+    var altKm = Math.max(0, altNow) * 0.14;
+    if (altKm > m.stats.maxAltKm) m.stats.maxAltKm = altKm;
+
+    if (m.phase === 'launch' || m.phase === 'marsLaunch') {
+      if (m.y < PAD_Y - 60) m._lifted = true;
+      var targetAlt = m.phase === 'launch' ? 1250 : 950;
+      if (altNow > targetAlt) setPhase(m, m.phase === 'launch' ? 'cruiseMars' : 'cruiseEarth');
+      else if (m._lifted && m.y >= PAD_Y - 16 && m.vy > 55) missionCrash(m, 'Fell back to the pad');
+      else if (m.y > PAD_Y - 16) { m.y = PAD_Y - 16; if (m.vy > 0) m.vy = 0; }
+      return m;
+    }
+    if (m.phase === 'reentry') {
+      if (sp2 < 88 && m.y > 150) setPhase(m, 'earthLanding');
+      // fall through to ground check below if it reaches ground fast
+      if (m.y + 16 < PAD_Y - 4) return m;
+    }
+    // descent / landing ground contact
+    var groundFn = m.env === 'mars' ? marsTerrainY : terrainY;
+    var ground = Math.min(groundFn(m.x - 16), groundFn(m.x + 16));
+    if (m.y + 16 >= ground) {
+      m.y = ground - 16;
+      var onPad = Math.abs(m.x - PAD_X) <= PAD_HALF - 4;
+      var gentle = Math.abs(m.vx) < 40 && m.vy < 50 && Math.abs(m.angle) < 0.3;
+      var touchSpeed = Math.hypot(m.vx, m.vy);
+      if (onPad && gentle) {
+        m.landed = true; m.vx = 0; m.vy = 0; m.angVel = 0; m.angle *= 0.25;
+        m.thrusting = false; m.throttle = 0;
+        if (m.phase === 'marsDescent') {
+          m.stats.marsTouchdown = touchSpeed; m.events.push('marsTouchdown');
+          setPhase(m, 'marsSurface');
+        } else {
+          m.stats.earthTouchdown = touchSpeed; m.events.push('earthTouchdown');
+          m.phase = 'complete'; m.done = true; m.events.push('complete');
+        }
+      } else {
+        missionCrash(m, !onPad ? 'Missed the landing pad' :
+          (Math.abs(m.angle) >= 0.3 ? 'Touched down tilted' : 'Came in too fast'));
+      }
+    }
+    return m;
+  }
+
   var api = {
     W: W, H: H, PAD_X: PAD_X, PAD_HALF: PAD_HALF, PAD_Y: PAD_Y, DT: DT, MAX_STEPS: MAX_STEPS,
     GENOME_LEN: GENOME_LEN, DEFAULT_WEIGHTS: DEFAULT_WEIGHTS,
     mulberry32: mulberry32, clamp: clamp, terrainY: terrainY, createState: createState,
     stepPhysics: stepPhysics, observation: observation, rewardBreakdown: rewardBreakdown,
     randomGenome: randomGenome, forward: forward, act: act,
-    evaluateGenome: evaluateGenome, evolve: evolve
+    evaluateGenome: evaluateGenome, evolve: evolve,
+    MISSION_PHASES: MISSION_PHASES, marsTerrainY: marsTerrainY,
+    createMission: createMission, stepMission: stepMission, missionAutopilot: missionAutopilot
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RocketLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
-
 </script>
 <script>
 (function(){
@@ -329,7 +549,7 @@ var chart = document.getElementById('chart'), cctx = chart.getContext('2d');
 var POP = 60, EPISODES_PER_GEN = 3;
 var rng = L.mulberry32((Math.random()*1e9)|0);
 var weights = Object.assign({}, L.DEFAULT_WEIGHTS);
-var mode = 'train', paused = false, speed = 16;
+var mode = 'mission', paused = false, speed = 16;
 var keys = {}, touchAction = 0;
 var particles = [], shake = 0, bannerTimer = 0, frame = 0;
 
@@ -523,7 +743,7 @@ function drawScene(){
   });
   drawPad();
 }
-function drawPad(){
+function drawPad(mars){
   var x0 = L.PAD_X - L.PAD_HALF, x1 = L.PAD_X + L.PAD_HALF, y = L.PAD_Y;
   var pulse = 0.55 + 0.45*Math.sin(frame*0.09);
   // glow pool
@@ -546,7 +766,7 @@ function drawPad(){
   ctx.beginPath(); ctx.arc(0,0,7,0,6.29); ctx.fillStyle='#64ffda'; ctx.fill();
   ctx.restore();
   ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.font='bold 11px Inter,system-ui,sans-serif';
-  ctx.textAlign='center'; ctx.fillText('LZ-1', L.PAD_X, y+26);
+  ctx.textAlign='center'; ctx.fillText(mars ? 'MARS PAD' : 'LZ-1', L.PAD_X, y+26);
   // runway lights
   for (var i=0;i<=6;i++){
     var lx = x0 + i*(x1-x0)/6;
@@ -573,22 +793,23 @@ function drawPad(){
 }
 
 /* ---------- rocket (shaded, 3D-like) ---------- */
-function drawRocket(s, alpha, hero){
+function drawRocket(s, alpha, hero, opts){
+  opts = opts || {};
   // ground shadow
-  var gy = L.terrainY(s.x), alt = Math.max(0, gy - s.y);
+  var gy = (opts.groundY !== undefined ? opts.groundY : L.terrainY(s.x)), alt = Math.max(0, gy - s.y);
   var shScale = Math.max(0.25, 1 - alt/520);
   ctx.save(); ctx.globalAlpha = alpha * 0.42 * shScale;
   ctx.beginPath(); ctx.ellipse(s.x, gy+5, 40*shScale+8, 6*shScale+2, 0, 0, 6.29);
   ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
 
   // landing legs deploy as it nears the ground (like Falcon 9), fully out on touchdown
-  var deploy = s.landed ? 1 : Math.max(0, Math.min(1, (170 - alt) / 130));
+  var deploy = opts.deploy !== undefined ? opts.deploy : (s.landed ? 1 : Math.max(0, Math.min(1, (170 - alt) / 130)));
   ctx.save();
   ctx.translate(s.x, s.y - 17); ctx.rotate(s.angle); ctx.globalAlpha = alpha;
   if (hero){ ctx.shadowColor = 'rgba(160,220,255,0.45)'; ctx.shadowBlur = 16; }
   // center-engine plume (long, bright, tapering)
   if (s.lastAction === 2 && s.fuel > 0 && !s.done){
-    var fl = 44 + Math.random()*26;
+    var fl = (44 + Math.random()*26) * (opts.throttle !== undefined ? 0.35+0.85*opts.throttle : 1);
     var fg = ctx.createLinearGradient(0,30,0,30+fl+22);
     fg.addColorStop(0,'rgba(255,255,245,0.99)'); fg.addColorStop(0.25,'rgba(255,214,130,0.95)');
     fg.addColorStop(0.65,'rgba(255,140,60,0.55)'); fg.addColorStop(1,'rgba(255,90,40,0)');
@@ -678,6 +899,351 @@ function drawParticles(){
   ctx.globalAlpha = 1;
 }
 
+
+/* ================= MISSION MODE: Earth -> Mars -> Earth ================= */
+var mission = null, missionAuto = true, cam = {x:500, y:360, zoom:1};
+var mParticles = [], shockwaves = [], captionPhase = '';
+var PHASE_INFO = {
+  countdown:   ['COUNTDOWN', 'Falcon on the pad · systems nominal'],
+  launch:      ['LIFTOFF · ASCENT', 'Gravity turn · riding the plume to space'],
+  cruiseMars:  ['CRUISE TO MARS', 'Deep-space coast · Earth shrinking behind you'],
+  marsDescent: ['MARS DESCENT', 'Entry burn · guide her onto the Mars pad'],
+  marsSurface: ['ON MARS', 'Touchdown confirmed · ISRU refuelling'],
+  marsLaunch:  ['MARS LIFTOFF', 'Leaving the red planet · homeward bound'],
+  cruiseEarth: ['RETURN CRUISE', 'Cruising home · Earth growing ahead'],
+  reentry:     ['EARTH RE-ENTRY', 'Plasma sheath · grid fins steering'],
+  earthLanding:['LANDING BURN', 'Final burn · target LZ-1'],
+  complete:    ['MISSION COMPLETE', 'Earth → Mars → Earth · booster recovered'],
+  crashed:     ['MISSION LOST', 'Press Restart mission to fly again']
+};
+function startMission(){
+  mission = L.createMission({auto: missionAuto});
+  mParticles = []; shockwaves = []; captionPhase = '';
+  cam = {x:500, y:380, zoom:1.02};
+  hideBanner(); updateMissionPanel();
+}
+function missionInput(){
+  var thrust = (keys.ArrowUp || keys.w || keys.W || touchAction === 2) ? 1 : 0;
+  var rotate = 0;
+  if (keys.ArrowLeft || keys.a || keys.A || touchAction === 1) rotate = -1;
+  if (keys.ArrowRight || keys.d || keys.D || touchAction === 3) rotate = 1;
+  return {thrust: thrust, rotate: rotate};
+}
+function spawnSmoke(x, y, n, hue, spread, up){
+  for (var i=0;i<n;i++){
+    var dir = Math.random() < 0.5 ? -1 : 1;
+    mParticles.push({x:x+(Math.random()-0.5)*26, y:y-Math.random()*6,
+      vx:dir*(30+Math.random()*spread), vy:-(Math.random()*up),
+      life:1, decay:0.25+Math.random()*0.4, r:5+Math.random()*11, hue:hue, grow:14});
+  }
+  if (mParticles.length > 650) mParticles.splice(0, mParticles.length-650);
+}
+function spawnExhaust(m, dt){
+  if (!m.thrusting) return;
+  var n = Math.round(90 * m.throttle * dt) + 1;
+  for (var i=0;i<n;i++){
+    var bx = m.x - Math.sin(m.angle)*14, by = m.y + Math.cos(m.angle)*22;
+    mParticles.push({x:bx+(Math.random()-0.5)*7, y:by+(Math.random()-0.5)*7,
+      vx:-Math.sin(m.angle)*(90+Math.random()*90) + m.vx*0.35 + (Math.random()-0.5)*26,
+      vy: Math.cos(m.angle)*(90+Math.random()*90) + m.vy*0.35,
+      life:1, decay:1.6+Math.random()*1.6, r:2.4+Math.random()*3.6,
+      hue: m.env==='mars' ? '255,170,110' : '255,205,130', grow:6});
+  }
+  if (mParticles.length > 650) mParticles.splice(0, mParticles.length-650);
+}
+function handleMissionEvents(){
+  while (mission.events.length){
+    var ev = mission.events.shift();
+    if (ev === 'liftoff'){ spawnSmoke(L.PAD_X, L.PAD_Y, 90, '205,220,228', 190, 26); shake = 5; }
+    if (ev === 'marsLiftoff'){ spawnSmoke(L.PAD_X, L.PAD_Y, 80, '232,160,115', 170, 22); shake = 4; }
+    if (ev === 'marsTouchdown' || ev === 'earthTouchdown'){
+      spawnSmoke(mission.x, L.PAD_Y, 70, mission.env==='mars' ? '238,165,118' : '210,226,232', 240, 16);
+      shockwaves.push({x:mission.x, y:L.PAD_Y, r:8, life:1});
+    }
+    if (ev === 'complete'){
+      showBanner('🚀 MISSION COMPLETE · Mars touchdown ' + mission.stats.marsTouchdown.toFixed(1) +
+        ' · Earth touchdown ' + mission.stats.earthTouchdown.toFixed(1) +
+        ' · fuel left ' + Math.round(mission.fuel) + '%', '#64ffda');
+    }
+    if (ev === 'crashed'){
+      showBanner('💥 ' + mission.reason.toUpperCase(), '#ff7a7a');
+      burst(mission.x, mission.y, '#ffb35c', 60); shake = 9;
+    }
+  }
+}
+function stepMissionMode(dt){
+  if (!mission) startMission();
+  var sub = Math.max(1, Math.round(dt / (1/120))), h = dt / sub;
+  for (var i=0;i<sub;i++) L.stepMission(mission, missionInput(), h);
+  handleMissionEvents();
+  spawnExhaust(mission, dt);
+  if ((mission.phase==='launch' || mission.phase==='marsLaunch') && mission.y > L.PAD_Y-190 && mission.thrusting)
+    spawnSmoke(mission.x, L.PAD_Y, 2, mission.env==='mars' ? '232,160,115' : '205,220,228', 220, 20);
+  // world particles
+  for (var j=mParticles.length-1;j>=0;j--){
+    var p = mParticles[j];
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= (1-1.4*dt); p.vy -= 6*dt;
+    p.r += (p.grow||0)*dt; p.life -= p.decay*dt;
+    if (p.life <= 0) mParticles.splice(j,1);
+  }
+  for (var k=shockwaves.length-1;k>=0;k--){
+    var s = shockwaves[k]; s.r += 260*dt; s.life -= 1.5*dt;
+    if (s.life <= 0) shockwaves.splice(k,1);
+  }
+  // eased camera
+  var m = mission, tx = 500, ty = 360, tz = 1;
+  if (m.phase==='countdown' || m.phase==='marsSurface' || m.phase==='complete' || m.phase==='crashed'){ tx=500; ty=395; tz=1.04; }
+  else if (m.phase==='launch' || m.phase==='marsLaunch'){ tx=500+(m.x-500)*0.35; ty=m.y+90; tz=0.78; }
+  else if (m.phase==='cruiseMars' || m.phase==='cruiseEarth'){ tx=500; ty=300; tz=0.92; }
+  else { tx=500+(m.x-500)*0.45; ty=Math.min(395, m.y+150); tz=1.0; }
+  var e = 1 - Math.pow(0.02, dt); // smooth, frame-rate independent
+  cam.x += (tx-cam.x)*e; cam.y += (ty-cam.y)*e; cam.zoom += (tz-cam.zoom)*e;
+  updateMissionPanel();
+}
+function missionTelemetry(){
+  var m = mission, alt, vel = Math.hypot(m.vx, m.vy);
+  if (m.phase==='cruiseMars') alt = (m.progress*225).toFixed(0) + ' Mkm to Mars';
+  else if (m.phase==='cruiseEarth') alt = ((1-m.progress)*225).toFixed(0) + ' Mkm to Earth';
+  else alt = Math.max(0,(L.PAD_Y-16-m.y)*0.14).toFixed(1) + ' km';
+  return {alt: alt, vel: Math.round(vel*26) + ' km/h'};
+}
+function updateMissionPanel(){
+  if (!mission) return;
+  var info = PHASE_INFO[mission.phase], tel = missionTelemetry();
+  $('hudPhase').textContent = info[0];
+  $('hudAlt').textContent = tel.alt;
+  $('hudVel').textContent = tel.vel;
+  $('hudFuel').textContent = Math.round(mission.fuel) + '%';
+  $('hudGen').textContent = missionAuto ? 'AUTO' : 'MANUAL';
+  $('hudReward').textContent = mission.t.toFixed(0) + 's';
+  if (captionPhase !== mission.phase){
+    captionPhase = mission.phase;
+    $('captionTitle').textContent = info[0];
+    $('captionSub').textContent = info[1];
+    var cap = $('caption'); cap.classList.remove('show'); void cap.offsetWidth; cap.classList.add('show');
+    document.querySelectorAll('#timeline span').forEach(function(el){
+      el.classList.toggle('on', el.dataset.ph === mission.phase);
+    });
+  }
+  $('countdown').textContent = mission.phase==='countdown' ? Math.ceil(mission.countdown) : '';
+  $('mPhase').textContent = info[0];
+  $('mAlt').textContent = tel.alt;
+  $('mVel').textContent = tel.vel;
+  $('mFuel').textContent = Math.round(mission.fuel) + '%';
+  $('fuelBar').style.width = mission.fuel + '%';
+  var obsState = {x:mission.x, y:Math.max(-200,Math.min(560,mission.y)), vx:mission.vx, vy:mission.vy,
+    angle:mission.angle, angVel:mission.angVel, leftLeg:mission.landed?1:0, rightLeg:mission.landed?1:0, fuel:mission.fuel};
+  L.observation(obsState).forEach(function(v,i){ $('obs'+i).textContent = v.toFixed(2); });
+}
+function lerpArr(a, b, t){ return a.map(function(v,i){ return v+(b[i]-v)*t; }); }
+function lerpColor(a, b, t){
+  return 'rgb(' + lerpArr(a,b,t).map(function(v){ return Math.round(v); }).join(',') + ')';
+}
+function drawPlanet(x, y, r, type){
+  var g = ctx.createRadialGradient(x-r*0.35, y-r*0.35, r*0.1, x, y, r);
+  if (type==='earth'){ g.addColorStop(0,'#bfe9ff'); g.addColorStop(0.45,'#3d9be9'); g.addColorStop(1,'#0b2a5e'); }
+  else { g.addColorStop(0,'#ffd9b0'); g.addColorStop(0.45,'#e2703a'); g.addColorStop(1,'#6e2410'); }
+  ctx.save();
+  ctx.shadowColor = type==='earth' ? 'rgba(90,180,255,0.8)' : 'rgba(255,140,80,0.8)';
+  ctx.shadowBlur = 42;
+  ctx.beginPath(); ctx.arc(x,y,r,0,6.29); ctx.fillStyle=g; ctx.fill();
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,0,6.29); ctx.clip();
+  if (type==='earth'){
+    ctx.fillStyle='rgba(70,200,130,0.85)';
+    [[-0.35,-0.2,0.34],[0.25,0.05,0.28],[-0.05,0.42,0.24],[0.45,-0.42,0.2]].forEach(function(c){
+      ctx.beginPath(); ctx.ellipse(x+c[0]*r, y+c[1]*r, c[2]*r, c[2]*r*0.62, 0.5, 0, 6.29); ctx.fill();
+    });
+    ctx.fillStyle='rgba(255,255,255,0.75)';
+    [[-0.5,0.25],[0.1,-0.55],[0.55,0.35]].forEach(function(c){
+      ctx.beginPath(); ctx.ellipse(x+c[0]*r, y+c[1]*r, r*0.3, r*0.09, -0.3, 0, 6.29); ctx.fill();
+    });
+    ctx.fillStyle='rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.ellipse(x,y-r*0.94,r*0.42,r*0.16,0,0,6.29); ctx.fill();
+  } else {
+    ctx.fillStyle='rgba(140,55,25,0.55)';
+    [[-0.3,0.15,0.4],[0.35,-0.25,0.3],[0.05,0.5,0.26]].forEach(function(c){
+      ctx.beginPath(); ctx.ellipse(x+c[0]*r, y+c[1]*r, c[2]*r, c[2]*r*0.6, 0.4, 0, 6.29); ctx.fill();
+    });
+    ctx.fillStyle='rgba(90,35,18,0.5)';
+    [[-0.45,-0.35,0.09],[0.2,0.3,0.07],[0.55,0.1,0.06],[-0.1,-0.05,0.05]].forEach(function(c){
+      ctx.beginPath(); ctx.arc(x+c[0]*r, y+c[1]*r, c[2]*r, 0, 6.29); ctx.fill();
+    });
+    ctx.fillStyle='rgba(255,250,245,0.97)'; // polar cap
+    ctx.beginPath(); ctx.ellipse(x,y-r*0.93,r*0.4,r*0.17,0,0,6.29); ctx.fill();
+  }
+  var shade = ctx.createLinearGradient(x-r,y,x+r,y);
+  shade.addColorStop(0,'rgba(0,0,0,0)'); shade.addColorStop(0.72,'rgba(0,0,10,0.12)'); shade.addColorStop(1,'rgba(0,0,10,0.62)');
+  ctx.fillStyle=shade; ctx.fillRect(x-r,y-r,r*2,r*2);
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(x,y,r+2.5,0,6.29);
+  ctx.strokeStyle = type==='earth' ? 'rgba(120,210,255,0.55)' : 'rgba(255,170,120,0.55)';
+  ctx.lineWidth=2; ctx.stroke();
+}
+function drawMissionTerrain(mars){
+  var fn = mars ? L.marsTerrainY : L.terrainY;
+  var tg = ctx.createLinearGradient(0,420,0,640);
+  if (mars){ tg.addColorStop(0,'#8a4526'); tg.addColorStop(0.3,'#5c2a16'); tg.addColorStop(1,'#200d06'); }
+  else { tg.addColorStop(0,'#1d3a44'); tg.addColorStop(0.3,'#10242e'); tg.addColorStop(1,'#04090f'); }
+  ctx.beginPath(); ctx.moveTo(-500,700);
+  for (var x=-500;x<=1500;x+=8) ctx.lineTo(x, fn(Math.max(0,Math.min(1000,x))));
+  ctx.lineTo(1500,700); ctx.closePath(); ctx.fillStyle=tg; ctx.fill();
+  ctx.beginPath();
+  for (x=-500;x<=1500;x+=8){ var y=fn(Math.max(0,Math.min(1000,x))); x===-500?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+  ctx.strokeStyle = mars ? 'rgba(255,190,150,0.6)' : 'rgba(160,230,255,0.55)';
+  ctx.lineWidth=1.6; ctx.stroke();
+  if (mars){
+    ctx.fillStyle='rgba(60,25,12,0.7)';
+    [[140,548,26],[300,566,18],[760,552,30],[880,574,20],[640,580,15]].forEach(function(r){
+      ctx.beginPath(); ctx.ellipse(r[0],r[1],r[2],r[2]*0.32,0,0,6.29); ctx.fill();
+    });
+    // habitat dome
+    var dg = ctx.createRadialGradient(712,492,4,725,512,44);
+    dg.addColorStop(0,'rgba(220,245,255,0.9)'); dg.addColorStop(1,'rgba(120,180,210,0.25)');
+    ctx.beginPath(); ctx.arc(725,518,38,Math.PI,0); ctx.closePath(); ctx.fillStyle=dg; ctx.fill();
+    ctx.strokeStyle='rgba(200,240,255,0.8)'; ctx.stroke();
+    ctx.fillStyle='#ffe9c9'; ctx.beginPath(); ctx.arc(712,506,3,0,6.29); ctx.fill();
+  } else {
+    // launch tower + lightning masts + hangar (futuristic spaceport)
+    ctx.strokeStyle='rgba(170,220,240,0.85)'; ctx.lineWidth=2;
+    ctx.strokeRect(408,392,20,128);
+    for (var i=0;i<6;i++){ ctx.beginPath(); ctx.moveTo(408,392+i*21); ctx.lineTo(428,413+i*21); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(428,420); ctx.lineTo(478,420); ctx.stroke();
+    ctx.fillStyle='rgba(100,255,218,'+(0.5+0.5*Math.abs(Math.sin(frame*0.08)))+')';
+    ctx.beginPath(); ctx.arc(418,388,3.4,0,6.29); ctx.fill();
+    [352,648].forEach(function(mx){
+      ctx.strokeStyle='rgba(150,200,225,0.6)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(mx,520); ctx.lineTo(mx,408); ctx.stroke();
+      ctx.fillStyle='rgba(255,120,120,'+(0.4+0.6*Math.abs(Math.sin(frame*0.1+mx)))+')';
+      ctx.beginPath(); ctx.arc(mx,404,3,0,6.29); ctx.fill();
+    });
+    ctx.fillStyle='rgba(16,36,48,0.95)'; ctx.fillRect(668,478,110,42);
+    ctx.strokeStyle='rgba(100,255,218,0.35)'; ctx.strokeRect(668,478,110,42);
+    ctx.fillStyle='rgba(160,240,255,0.85)'; ctx.font='600 10px Inter,system-ui,sans-serif';
+    ctx.textAlign='center'; ctx.fillText('STARBASE',723,494);
+    for (i=0;i<5;i++){ ctx.fillStyle='rgba(255,230,170,0.9)'; ctx.fillRect(680+i*20,502,9,6); }
+  }
+  drawPad(mars);
+}
+function drawMission(){
+  var m = mission;
+  var alt = Math.max(0,(L.PAD_Y-16-m.y));
+  var spaceF = (m.phase==='cruiseMars'||m.phase==='cruiseEarth') ? 1 : Math.min(1, alt/950);
+  var marsF = m.env==='mars' ? 1 : 0;
+  // sky (screen space)
+  var top = lerpColor(lerpArr([8,32,58],[26,10,10],marsF),[1,3,10],spaceF);
+  var mid = lerpColor(lerpArr([14,58,84],[84,34,20],marsF),[3,8,20],spaceF);
+  var bot = lerpColor(lerpArr([18,84,92],[150,74,40],marsF),[5,14,26],spaceF);
+  var sky = ctx.createLinearGradient(0,0,0,600);
+  sky.addColorStop(0,top); sky.addColorStop(0.55,mid); sky.addColorStop(1,bot);
+  ctx.fillStyle=sky; ctx.fillRect(0,0,1000,600);
+  // nebula
+  [[240,140,'rgba(90,80,220,',0.20],[760,210,'rgba(30,180,200,',0.16],[540,90,'rgba(220,90,160,',0.10]].forEach(function(n){
+    var ng=ctx.createRadialGradient(n[0],n[1],4,n[0],n[1],240);
+    ng.addColorStop(0,n[2]+(n[3]*(0.35+0.65*spaceF))+')'); ng.addColorStop(1,n[2]+'0)');
+    ctx.fillStyle=ng; ctx.fillRect(n[0]-240,n[1]-240,480,480);
+  });
+  // sun lens glow
+  var sg=ctx.createRadialGradient(884,84,2,884,84,190);
+  sg.addColorStop(0,'rgba(255,252,235,0.95)'); sg.addColorStop(0.12,'rgba(255,240,200,0.4)'); sg.addColorStop(1,'rgba(255,240,200,0)');
+  ctx.fillStyle=sg; ctx.fillRect(680,-110,400,400);
+  ctx.beginPath(); ctx.arc(884,84,17,0,6.29); ctx.fillStyle='#fffdf2'; ctx.fill();
+  ctx.strokeStyle='rgba(255,250,220,0.35)'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(790,84); ctx.lineTo(978,84); ctx.stroke();
+  // parallax starfield (+ warp streaks in cruise)
+  var cruising = m.phase==='cruiseMars' || m.phase==='cruiseEarth';
+  var warp = cruising ? Math.sin(m.progress*Math.PI) : 0;
+  stars.forEach(function(s,i){
+    var par = 0.08 + (i%3)*0.07;
+    var sx = ((s.x - cam.x*par) % 1000 + 1000) % 1000;
+    var sy = ((s.y*1.35 - cam.y*par*0.6) % 600 + 600) % 600;
+    var a = (0.25+0.75*spaceF) * (0.4+0.6*Math.abs(Math.sin(frame*0.02+s.tw)));
+    ctx.globalAlpha=a; ctx.fillStyle='#e6f6ff';
+    if (warp > 0.25){
+      ctx.strokeStyle='#cfeeff'; ctx.lineWidth=s.r;
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx - warp*46*(m.phase==='cruiseMars'?1:-1), sy); ctx.stroke();
+    } else { ctx.beginPath(); ctx.arc(sx,sy,s.r,0,6.29); ctx.fill(); }
+  });
+  ctx.globalAlpha=1;
+  // planets during cruise (screen space, smooth scale)
+  if (cruising){
+    var p = m.progress, toMars = m.phase==='cruiseMars';
+    var eR = toMars ? 150*(1-p)+16 : 16+134*p;
+    var mR = toMars ? 14+118*p : 132*(1-p)+14;
+    drawPlanet(toMars ? 150-60*p : 90+60*p, 430, Math.max(9,eR), 'earth');
+    drawPlanet(toMars ? 850-40*p : 810+40*p, 190, Math.max(9,mR), 'mars');
+    // trajectory arc
+    ctx.save(); ctx.setLineDash([3,9]); ctx.strokeStyle='rgba(100,255,218,0.4)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(220,300);
+    ctx.quadraticCurveTo(500,120,780,300); ctx.stroke(); ctx.restore();
+  }
+  // world space
+  ctx.save();
+  ctx.translate(500,300); ctx.scale(cam.zoom,cam.zoom); ctx.translate(-cam.x,-cam.y);
+  if (!cruising) drawMissionTerrain(m.env==='mars');
+  // guidance: target + velocity vector
+  if (['marsDescent','earthLanding','reentry'].includes(m.phase)){
+    ctx.save(); ctx.setLineDash([4,7]); ctx.strokeStyle='rgba(100,255,218,0.45)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(L.PAD_X,L.PAD_Y-16); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle='rgba(255,220,130,0.9)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(m.x+m.vx*0.55, m.y+m.vy*0.55); ctx.stroke();
+    ctx.beginPath(); ctx.arc(L.PAD_X,L.PAD_Y-16,12+3*Math.sin(frame*0.12),0,6.29);
+    ctx.strokeStyle='rgba(100,255,218,0.8)'; ctx.lineWidth=1.6; ctx.stroke();
+  }
+  // world particles (behind rocket)
+  mParticles.forEach(function(p){
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.life))*0.5;
+    ctx.fillStyle='rgba('+p.hue+',1)';
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.29); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  shockwaves.forEach(function(s){
+    ctx.globalAlpha=Math.max(0,s.life)*0.7;
+    ctx.beginPath(); ctx.ellipse(s.x,s.y,s.r,s.r*0.18,0,0,6.29);
+    ctx.strokeStyle='#bfffee'; ctx.lineWidth=2.4; ctx.stroke();
+  });
+  ctx.globalAlpha=1;
+  // re-entry plasma sheath
+  var speed = Math.hypot(m.vx,m.vy);
+  if (m.phase==='reentry' && speed > 70){
+    var inten = Math.min(1,(speed-70)/110);
+    ctx.save(); ctx.translate(m.x,m.y-17); ctx.rotate(m.angle);
+    var pg=ctx.createRadialGradient(0,34,2,0,20,86);
+    pg.addColorStop(0,'rgba(255,240,210,'+(0.9*inten)+')');
+    pg.addColorStop(0.4,'rgba(255,150,60,'+(0.65*inten)+')');
+    pg.addColorStop(1,'rgba(255,80,30,0)');
+    ctx.fillStyle=pg;
+    ctx.beginPath(); ctx.ellipse(0,16,30,62,0,0,6.29); ctx.fill();
+    ctx.restore();
+    if (Math.random()<0.8) mParticles.push({x:m.x+(Math.random()-0.5)*22,y:m.y+18,
+      vx:-m.vx*0.5+(Math.random()-0.5)*40, vy:-m.vy*0.5, life:0.7, decay:2.2,
+      r:1.6+Math.random()*2.4, hue:'255,170,90', grow:2});
+  }
+  var rocketState = {x:m.x, y:m.y, angle:m.angle, fuel:m.fuel,
+    lastAction: m.thrusting ? 2 : (m.rotateInput<0?1:(m.rotateInput>0?3:0)),
+    done: m.done || m.phase==='marsSurface' || m.phase==='countdown', landed: m.landed || m.phase==='marsSurface' || m.phase==='complete'};
+  drawRocket(rocketState, 1, true, {groundY: cruising ? 9999 : (m.env==='mars'?L.marsTerrainY(m.x):L.terrainY(m.x)),
+    deploy: (m.landed||m.phase==='marsSurface'||m.phase==='complete') ? 1 :
+      (['marsDescent','earthLanding'].includes(m.phase) ? Math.max(0,Math.min(1,(190-alt)/150)) : 0),
+    throttle: m.throttle});
+  ctx.restore();
+  // futuristic HUD frame (screen space, thin lines + corner brackets)
+  ctx.strokeStyle='rgba(100,255,218,0.35)'; ctx.lineWidth=1.2;
+  [[14,14,1,1],[986,14,-1,1],[14,586,1,-1],[986,586,-1,-1]].forEach(function(c){
+    ctx.beginPath();
+    ctx.moveTo(c[0]+c[2]*26,c[1]); ctx.lineTo(c[0],c[1]); ctx.lineTo(c[0],c[1]+c[3]*26); ctx.stroke();
+  });
+  // altitude tape (right side)
+  if (!cruising){
+    var frac = Math.min(1, alt/1250);
+    ctx.fillStyle='rgba(6,16,24,0.55)'; ctx.fillRect(952,110,7,380);
+    ctx.fillStyle='#64ffda'; ctx.fillRect(952,110+380*(1-frac),7,380*frac);
+    ctx.strokeStyle='rgba(100,255,218,0.5)'; ctx.strokeRect(952,110,7,380);
+    ctx.fillStyle='rgba(220,250,255,0.9)'; ctx.font='600 10px Inter,system-ui,sans-serif'; ctx.textAlign='right';
+    ctx.fillText(m.env==='mars'?'MARS ALT':'ALT',948,102);
+  }
+}
+
 /* ---------- chart ---------- */
 function drawChart(){
   var w = chart.width, h = chart.height;
@@ -745,7 +1311,10 @@ document.querySelectorAll('[data-mode]').forEach(function(btn){
     document.querySelectorAll('[data-mode]').forEach(function(b){ b.classList.toggle('active', b===btn); });
     $('hudMode').textContent = btn.textContent.replace(/^\S+\s/,'');
     hideBanner();
-    if (mode !== 'train') newEpisode();
+    $('missionPanel').style.display = mode==='mission' ? '' : 'none';
+    $('trainPanel').style.display = mode==='mission' ? 'none' : '';
+    if (mode === 'mission') startMission();
+    else if (mode !== 'train') newEpisode();
   });
 });
 $('speed').addEventListener('change', function(){ speed = parseInt(this.value,10); });
@@ -754,8 +1323,16 @@ $('pauseBtn').addEventListener('click', function(){
 });
 $('resetTrain').addEventListener('click', function(){ resetTraining(); drawChart(); });
 $('newEpisode').addEventListener('click', function(){
-  if (mode === 'train') startGeneration(); else newEpisode();
+  if (mode === 'mission') startMission();
+  else if (mode === 'train') startGeneration(); else newEpisode();
 });
+$('autoBtn').addEventListener('click', function(){
+  missionAuto = !missionAuto;
+  this.textContent = missionAuto ? '🤖 Autopilot: ON' : '🕹️ Autopilot: OFF (you fly)';
+  if (mission) mission.auto = missionAuto;
+  updateMissionPanel();
+});
+$('restartMission').addEventListener('click', function(){ if (mode==='mission') startMission(); });
 window.addEventListener('keydown', function(e){
   keys[e.key] = true;
   if (['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
@@ -788,12 +1365,22 @@ function updatePanel(displayState, displayReward){
 }
 
 /* ---------- main loop ---------- */
-resetTraining(); newEpisode(); drawChart();
-function loop(){
+resetTraining(); newEpisode(); drawChart(); startMission();
+var lastTs = 0;
+function loop(ts){
   requestAnimationFrame(loop);
+  var dt = lastTs ? Math.min(0.05, (ts-lastTs)/1000) : 1/60;
+  lastTs = ts;
   frame++;
   if (!paused){
-    if (mode === 'train'){
+    if (mode === 'mission'){
+      stepMissionMode(dt);
+      ctx.save();
+      if (shake > 0){ ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake); shake *= Math.pow(0.001,dt); if (shake<0.3) shake=0; }
+      drawMission();
+      drawParticles();
+      ctx.restore();
+    } else if (mode === 'train'){
       stepTraining();
       // flame for the hero (best-so-far genome is index of max current reward)
       var heroIdx = 0;

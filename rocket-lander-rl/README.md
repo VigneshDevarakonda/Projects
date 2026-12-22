@@ -5,6 +5,24 @@ Open `index.html` directly, or host the folder on GitHub Pages.
 
 ![Black and mint lunar lander with an evolving population of ghost rockets](https://img.shields.io/badge/RL-neuroevolution-64ffda) ![No dependencies](https://img.shields.io/badge/dependencies-none-black)
 
+## Mission mode (default): Earth → Mars → Earth
+
+A full Falcon-style mission with a futuristic HUD, eased follow camera, parallax
+starfield/nebula, detailed Earth and Mars, re-entry plasma and touchdown shockwaves.
+
+Phases: countdown → launch + gravity turn → cruise to Mars (warp streaks, Earth
+shrinking / Mars growing) → Mars descent + landing → ISRU refuel on Mars → Mars
+liftoff → return cruise → Earth re-entry (plasma sheath, grid fins) → landing
+burn → touchdown on LZ-1 with mission stats.
+
+- **Autopilot ON** (default): sit back and watch the whole ~60 s mission.
+- **Autopilot OFF**: you fly — hold `↑`/`W` for thrust, `←`/`→` to tilt
+  (touch buttons on mobile). Follow the dashed guidance line, watch the velocity
+  vector and fuel; hard, tilted or off-pad touchdowns crash.
+- Mission physics/autopilot are pure logic (`createMission` / `stepMission` /
+  `missionAutopilot` in `logic.js`) and covered by headless tests.
+
+
 ## Modes
 
 - **🎮 Play** — fly it yourself with `←` `↑` `→` or `A` `W` `D` (touch buttons on mobile).
