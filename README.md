@@ -49,22 +49,8 @@ python3 eval/run_eval.py
 PYTHONPATH=src python3 -m unittest discover -s tests -v   # 19 tests
 ```
 
-## 4. [Starfall Survival](starfall-survival/)
 
-An original browser space-survival game: an astronaut stranded on a purple
-alien planet fights escalating waves of aliens while managing health and a
-constantly draining oxygen supply. Vanilla JavaScript + Canvas, all art
-drawn procedurally, pure game-balancing logic separated into `logic.js`
-with unit tests. WASD to move, mouse to aim, click/Space to shoot; touch
-joystick + auto-fire on mobile.
-
-```sh
-cd starfall-survival
-python3 -m http.server 8000   # then open http://localhost:8000
-node --test                   # 14 tests
-```
-
-## 5. [Vgpt — GPT from Scratch](vgpt/)
+## 4. [Vgpt — GPT from Scratch](vgpt/)
 
 A character-level GPT built from scratch: own reverse-mode autograd over NumPy,
 multi-head causal self-attention, layer norm, Adam training, temperature/top-k
@@ -76,7 +62,7 @@ python3 -m vgpt.cli train && python3 -m vgpt.cli generate --prompt "the rocket "
 python3 -m unittest discover -s tests -v   # 8 tests
 ```
 
-## 6. [RAG from Scratch](rag-from-scratch/)
+## 5. [RAG from Scratch](rag-from-scratch/)
 
 Every RAG stage hand-built, no frameworks: loader, chunker, TF-IDF embeddings,
 cosine vector store, retriever, cited extractive answers with refusal.
@@ -87,7 +73,7 @@ python3 -m rag_from_scratch demo
 python3 -m unittest discover -s tests -v   # 9 tests
 ```
 
-## 7. [Duck Ai — GitHub Issue Fixer Agent](github-issue-agent/)
+## 6. [Duck Ai — GitHub Issue Fixer Agent](github-issue-agent/)
 
 An agent that reads a GitHub issue, explores the repo, proposes a fix diff,
 verifies it by running the repo's tests in a sandbox, and iterates until green.
@@ -98,7 +84,7 @@ python3 -m issue_agent demo
 python3 -m unittest discover -s tests -v   # 9 tests
 ```
 
-## 8. [MCP Server](mcp-server/)
+## 7. [MCP Server](mcp-server/)
 
 A Model Context Protocol server from scratch: JSON-RPC 2.0 over stdio,
 tools/resources/prompts, five tools, Claude Desktop + Cursor config included.
@@ -109,7 +95,7 @@ python3 examples/client_demo.py
 python3 -m unittest discover -s tests -v   # 23 tests
 ```
 
-## 9. [RAG Evals](rag-evals/)
+## 8. [RAG Evals](rag-evals/)
 
 A 50-question evaluation harness: exact match, token F1, recall@k, MRR, citation
 and refusal accuracy, failure analysis, config comparison. Baseline scores 44/50.
@@ -120,7 +106,7 @@ python3 -m rag_evals run
 python3 -m unittest discover -s tests -v   # 9 tests
 ```
 
-## 10. [Rocket Lander RL](rocket-lander-rl/)
+## 9. [Rocket Lander RL](rocket-lander-rl/)
 
 Train an AI to land a Falcon-style rocket in the browser: neuroevolution,
 reward-shaping sliders, and a futuristic Earth → Mars → Earth mission mode.
